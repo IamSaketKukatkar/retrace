@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 import os
 import urllib.request
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
-from sklearn.decomposition import TruncatedSVD
-from sklearn.feature_extraction.text import TfidfVectorizer
 
 from ..text import tokenize
+
+if TYPE_CHECKING:  # for type hints only; not imported at run time
+    from sklearn.decomposition import TruncatedSVD
 
 
 class Embedder(Protocol):
@@ -37,6 +38,11 @@ class LsaEmbedder:
     name = "lsa"
 
     def __init__(self, dims: int = 64) -> None:
+        # scikit-learn takes about half a second to import, so it is loaded here,
+        # when an embedder is actually built, not when Retrace starts. Commands
+        # such as --help, list and show never pay for it.
+        from sklearn.feature_extraction.text import TfidfVectorizer
+
         self.dims = dims
         self.vectorizer = TfidfVectorizer(
             tokenizer=tokenize, lowercase=False, token_pattern=None, sublinear_tf=True
@@ -44,6 +50,8 @@ class LsaEmbedder:
         self.svd: TruncatedSVD | None = None
 
     def fit(self, texts: list[str]) -> np.ndarray:
+        from sklearn.decomposition import TruncatedSVD
+
         x = self.vectorizer.fit_transform(texts)
         dims = max(1, min(self.dims, x.shape[1] - 1, x.shape[0] - 1))
         self.svd = TruncatedSVD(n_components=dims, algorithm="arpack", random_state=0)
