@@ -1,0 +1,28 @@
+# Tuned: structure-aware chunks, hybrid retrieval, and a re-ranker.
+name = "tuned"
+corpus = "sample"
+eval_set = "sample"
+
+[chunking]
+strategy = "recursive"
+size = 120
+overlap = 0
+
+[retrieval]
+method = "hybrid"
+dense_backend = "lsa"
+lsa_dims = 32
+k = 4
+candidates = 20
+
+[rerank]
+method = "overlap"
+
+[generation]
+method = "extractive"
+max_sentences = 2
+
+[scoring]
+f1_threshold = 0.6
+support_threshold = 0.7
+judge = "none"

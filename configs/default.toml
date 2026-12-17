@@ -1,0 +1,28 @@
+# Baseline: the setup many first RAG prototypes ship with.
+name = "baseline"
+corpus = "sample"
+eval_set = "sample"
+
+[chunking]
+strategy = "fixed"   # fixed | recursive | sentence_window
+size = 120           # words per chunk
+overlap = 0          # words shared between neighbouring chunks
+
+[retrieval]
+method = "dense"     # bm25 | dense | hybrid
+dense_backend = "lsa" # lsa (offline) | openai | fastembed
+lsa_dims = 16
+k = 3                # chunks sent to the generator
+candidates = 10      # retrieval depth before the cutoff
+
+[rerank]
+method = "none"      # none | overlap | llm
+
+[generation]
+method = "extractive" # extractive (offline) | llm
+max_sentences = 1
+
+[scoring]
+f1_threshold = 0.6
+support_threshold = 0.7
+judge = "none"       # none | llm
