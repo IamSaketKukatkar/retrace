@@ -1,0 +1,64 @@
+# Checks that a change does not make Retrace slower to start.
+#
+# It installs the code before the change and after the change side by side,
+# then uses PerfGate to time `retrace --help` on both, taking turns. If start-up
+# time, CPU time or memory gets clearly worse, this check fails.
+name: Start-up time
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: new
+
+      - name: Pick the commit to compare against
+        id: base
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "sha=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=${{ github.event.before }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the code before the change
+        if: steps.base.outputs.sha != '0000000000000000000000000000000000000000'
+        run: git -C new worktree add ../base "${{ steps.base.outputs.sha }}"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install before, after and PerfGate
+        if: steps.base.outputs.sha != '0000000000000000000000000000000000000000'
+        run: |
+          python -m venv base/.venv && base/.venv/bin/pip install -q ./base
+          python -m venv new/.venv && new/.venv/bin/pip install -q ./new
+          pip install -q "perfgate @ git+https://github.com/IamSaketKukatkar/perfgate@main"
+
+      # Shared CI machines are noisy, so only changes bigger than 10% count,
+      # and PerfGate measures up to 60 runs when it is not sure yet.
+      - name: Compare start-up
+        if: steps.base.outputs.sha != '0000000000000000000000000000000000000000'
+        run: >
+          perfgate ab -n 20 -w 3 --max-runs 60 --threshold 10 --summary
+          --title "Retrace start-up: before vs after this change"
+          --html startup.html
+          --base "base/.venv/bin/retrace --help"
+          --new "new/.venv/bin/retrace --help"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('startup.html') != ''
+        with:
+          name: startup-report
+          path: startup.html

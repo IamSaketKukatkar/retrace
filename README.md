@@ -3,6 +3,7 @@
 **Trace every wrong answer back to the stage that caused it.**
 
 [![CI](https://github.com/IamSaketKukatkar/retrace/actions/workflows/ci.yml/badge.svg)](https://github.com/IamSaketKukatkar/retrace/actions/workflows/ci.yml)
+[![Start-up time](https://github.com/IamSaketKukatkar/retrace/actions/workflows/startup.yml/badge.svg)](https://github.com/IamSaketKukatkar/retrace/actions/workflows/startup.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3d4759)
 ![License: MIT](https://img.shields.io/badge/license-MIT-3d4759)
 
@@ -162,6 +163,7 @@ JSONL, one object per line. `gold_passage` is optional but makes attribution pre
 - **An extractive answerer for the demo.** It picks the context sentences with the best IDF-weighted overlap with the question, with a small bonus for sentences containing numbers when the question asks for a quantity. Like a real generator it can be distracted by a neighbouring sentence, which is exactly what generation failures look like.
 - **numpy instead of a vector database.** Exact cosine search over a few thousand chunks takes milliseconds and has no moving parts.
 - **SQLite with one row per question.** The UI reads JSON, and you can still run `SELECT stage, COUNT(*) FROM question_results GROUP BY stage`.
+- **Fast start-up, checked on every change.** scikit-learn is imported only when an embedder is built, so `retrace --help` and `retrace list` start in about 0.16 s instead of 0.66 s (measured on an M-series Mac with [PerfGate](https://github.com/IamSaketKukatkar/perfgate)). The `Start-up time` workflow installs the code before and after each change, times `retrace --help` on both with PerfGate, and fails if start-up time, CPU time or memory clearly gets worse.
 - **No frontend build step.** Plain HTML, CSS and JavaScript with hand-written SVG charts, a strict Content Security Policy (inline theme script allowed by hash), light and dark themes from one set of CSS custom properties, and a stage palette checked for colour-vision deficiency.
 
 ## Limitations
